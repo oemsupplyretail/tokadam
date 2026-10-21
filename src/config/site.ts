@@ -15,6 +15,13 @@ export const site = {
     },
     ariaLabel: "Hubungi kami di WhatsApp",
   },
+  // Pelanggan transfer manual ke akaun ini, kemudian hantar resit ke WhatsApp admin.
+  bankTransfer: {
+    bankName: "Maybank",
+    accountName: "Trulab Studio",
+    accountNumber: "5147 6742 0283",
+    adminWhatsapp: "601157714468",
+  },
   socialLinks: {
     facebook: "",
     instagram: "",

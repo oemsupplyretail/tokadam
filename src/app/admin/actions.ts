@@ -1,6 +1,7 @@
 "use server";
 
-import { createSupabaseAuthClient, isAdminAuthConfigured } from "@/lib/supabase/auth-server";
+import { createSupabaseAuthClient, isAdminAuthConfigured, requireAdminUser } from "@/lib/supabase/auth-server";
+import { updateOrderPaymentStatus } from "@/lib/orders";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -49,4 +50,18 @@ export async function logoutAdmin() {
     .filter(({ name }) => name.startsWith("padox-admin-auth"))
     .forEach(({ name }) => cookieStore.delete(name));
   redirect("/admin/login");
+}
+
+export async function confirmTransfer(formData: FormData) {
+  await requireAdminUser();
+  const orderId = String(formData.get("orderId") || "");
+  const reference = String(formData.get("reference") || "").trim() || "Transfer manual";
+  await updateOrderPaymentStatus(orderId, "Paid", reference, null);
+  redirect("/admin/orders");
+}
+
+export async function cancelOrder(formData: FormData) {
+  await requireAdminUser();
+  await updateOrderPaymentStatus(String(formData.get("orderId") || ""), "Failed", null, "Dibatalkan oleh admin");
+  redirect("/admin/orders");
 }

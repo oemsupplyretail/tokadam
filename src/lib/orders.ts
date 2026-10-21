@@ -25,6 +25,8 @@ type AdminOrderRow = {
 
 const adminOrderColumns = "id,package_name,product_price,shipping,total,customer_name,phone,email,address,postcode,city,state,created_at,paid_at,payment_reference,voucher_code,discount_amount,affiliate_code,commission_amount";
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function mapAdminOrder(row: AdminOrderRow): AdminOrder {
   return {
     id: row.id,
@@ -54,14 +56,28 @@ export async function saveOrder(order: Order) {
   if (error) throw new Error("Unable to save your order.");
 }
 
-export async function saveBillCode(orderId: string, billCode: string) {
-  const { error } = await createSupabaseAdminClient().from("orders").update({ toyyib_bill_code: billCode, updated_at: new Date().toISOString() }).eq("id", orderId);
-  if (error) throw new Error("Unable to save the ToyyibPay bill reference.");
+export async function updateOrderPaymentStatus(orderId: string, status: OrderStatus, paymentReference: string | null, reason: string | null) {
+  const { error } = await createSupabaseAdminClient().from("orders").update({ status, payment_reference: paymentReference, payment_reason: reason, paid_at: status === "Paid" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", orderId).eq("status", "Pending");
+  if (error) throw new Error("Unable to update payment status.");
 }
 
-export async function updateOrderPaymentStatus(orderId: string, status: OrderStatus, paymentReference: string | null, reason: string | null) {
-  const { error } = await createSupabaseAdminClient().from("orders").update({ status, payment_reference: paymentReference, payment_reason: reason, paid_at: status === "Paid" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", orderId);
-  if (error) throw new Error("Unable to update payment status.");
+export async function getOrderForTransfer(orderId: string) {
+  if (!uuidPattern.test(orderId)) return null;
+  const { data, error } = await createSupabaseAdminClient().from("orders").select("id,package_name,total,customer_name,status").eq("id", orderId).maybeSingle();
+  if (error) throw new Error("Unable to load the order.");
+  return data ? { id: data.id as string, packageName: data.package_name as string, total: Number(data.total), customerName: data.customer_name as string, status: data.status as OrderStatus } : null;
+}
+
+export async function getPendingOrders(): Promise<AdminOrder[]> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("orders")
+    .select(adminOrderColumns)
+    .eq("status", "Pending")
+    .order("created_at", { ascending: false })
+    .limit(250);
+
+  if (error) throw new Error("Unable to load pending orders.");
+  return (data as AdminOrderRow[]).map(mapAdminOrder);
 }
 
 export async function getPaidOrders(): Promise<AdminOrder[]> {
@@ -77,7 +93,7 @@ export async function getPaidOrders(): Promise<AdminOrder[]> {
 }
 
 export async function getPaidOrder(orderId: string): Promise<AdminOrder | null> {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) return null;
+  if (!uuidPattern.test(orderId)) return null;
 
   const { data, error } = await createSupabaseAdminClient()
     .from("orders")

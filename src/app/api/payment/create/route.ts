@@ -1,7 +1,6 @@
 import { getPackage } from "@/data/packages";
 import { getShippingRate, type MalaysianState } from "@/data/shipping";
-import { createPayment } from "@/lib/payments/toyyib";
-import { saveBillCode, saveOrder } from "@/lib/orders";
+import { saveOrder } from "@/lib/orders";
 import { enforcePaymentRateLimit } from "@/lib/payment-rate-limit";
 import type { CreatePaymentRequest, Order } from "@/types/order";
 import { cookies } from "next/headers";
@@ -82,11 +81,9 @@ export async function POST(request: Request) {
 
   try {
     await saveOrder(order);
-    const payment = await createPayment(order);
-    await saveBillCode(order.id, payment.billCode);
-    return Response.json({ orderId: order.id, paymentUrl: payment.paymentUrl, billCode: payment.billCode });
+    return Response.json({ orderId: order.id });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to create a payment bill.";
+    const message = error instanceof Error ? error.message : "Unable to save your order.";
     return Response.json({ error: message }, { status: 503 });
   }
 }

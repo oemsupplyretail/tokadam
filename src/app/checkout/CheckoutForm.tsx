@@ -49,8 +49,8 @@ export function CheckoutForm({ selectedPackage }: { selectedPackage: SelectedPac
     try {
       const response = await fetch("/api/payment/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ packageId: selectedPackage.id, customerName: values.customerName, phone: values.phone, email: values.email || undefined, address: [values.addressLine1, values.addressLine2].filter(Boolean).join("\n"), postcode: values.postcode, city: values.city, state: values.state, voucherCode: voucher?.code }) });
       const result = await response.json();
-      if (!response.ok || !result.paymentUrl) throw new Error(result.error || "Tidak dapat mencipta bil pembayaran.");
-      window.location.assign(result.paymentUrl);
+      if (!response.ok || !result.orderId) throw new Error(result.error || "Tidak dapat menyimpan pesanan.");
+      window.location.assign(`/payment/transfer?order_id=${encodeURIComponent(result.orderId)}`);
     } catch (paymentError) {
       setError(paymentError instanceof Error ? paymentError.message : "Tidak dapat meneruskan pembayaran.");
     } finally {
@@ -84,8 +84,8 @@ export function CheckoutForm({ selectedPackage }: { selectedPackage: SelectedPac
           </div>
           <dl><div><dt>Harga produk</dt><dd>{money(selectedPackage.price)}</dd></div>{voucher ? <div className="discount-row"><dt>Voucher ({voucher.code})</dt><dd>-{money(discount)}</dd></div> : null}<div><dt>Penghantaran</dt><dd>{values.state ? money(shipping) : "Pilih negeri"}</dd></div><div className="summary-total"><dt>Final price</dt><dd>{money(total)}</dd></div></dl>
           {error ? <p className="checkout-error">{error}</p> : null}
-          <button type="submit" disabled={busy}>{busy ? "Memproses..." : `Bayar ${money(total)}`}</button>
-          <p className="checkout-note">Anda akan dibawa ke ToyyibPay untuk melengkapkan pembayaran.</p>
+          <button type="submit" disabled={busy}>{busy ? "Memproses..." : `Buat Pesanan ${money(total)}`}</button>
+          <p className="checkout-note">Selepas pesanan dibuat, anda akan diberi maklumat akaun bank untuk transfer manual.</p>
         </aside>
       </form>
     </main>

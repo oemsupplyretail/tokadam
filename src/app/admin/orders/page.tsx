@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { getPaidOrders } from "@/lib/orders";
+import { getPaidOrders, getPendingOrders } from "@/lib/orders";
 import { requireAdminUser } from "@/lib/supabase/auth-server";
-import { logoutAdmin } from "../actions";
+import { cancelOrder, confirmTransfer, logoutAdmin } from "../actions";
 import { AdminNav } from "@/components/AdminNav";
 
 type OrdersPageProps = {
@@ -24,7 +24,7 @@ function matchesQuery(order: Awaited<ReturnType<typeof getPaidOrders>>[number], 
 
 export default async function AdminOrdersPage({ searchParams }: OrdersPageProps) {
   const user = await requireAdminUser();
-  const [orders, { q, month }] = await Promise.all([getPaidOrders(), searchParams]);
+  const [orders, pendingOrders, { q, month }] = await Promise.all([getPaidOrders(), getPendingOrders(), searchParams]);
   const query = q?.trim().toLowerCase() || "";
   const visibleOrders = orders.filter((order) => { const localMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit" }).format(new Date(order.paidAt || order.createdAt)).slice(0,7); return (!query || matchesQuery(order, query)) && (!month || localMonth === month); });
 
@@ -54,6 +54,38 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
             <span>order paid</span>
           </div>
         </section>
+
+        {pendingOrders.length ? (
+          <section className="admin-orders-card admin-pending-card">
+            <div className="admin-table-heading">
+              <span>{pendingOrders.length} menunggu pengesahan transfer</span>
+              <small>Semak resit di WhatsApp, kemudian tekan “Sahkan bayaran”</small>
+            </div>
+            <div className="admin-order-list">
+              {pendingOrders.map((order) => (
+                <article className="admin-order-row" key={order.id}>
+                  <div className="admin-order-customer">
+                    <strong>{order.customerName}</strong>
+                    <span>{order.phone}</span>
+                    <small>{order.city}, {order.state}</small>
+                  </div>
+                  <div className="admin-order-package">
+                    <span>{order.packageName}</span>
+                    <strong>RM {order.total.toFixed(2)}</strong>
+                  </div>
+                  <div className="admin-order-meta">
+                    <span>{dateFormatter.format(new Date(order.createdAt))}</span>
+                    <small>#{order.id.slice(0, 8).toUpperCase()}</small>
+                  </div>
+                  <div className="admin-pending-actions">
+                    <form action={confirmTransfer}><input type="hidden" name="orderId" value={order.id} /><button type="submit">Sahkan bayaran</button></form>
+                    <form action={cancelOrder}><input type="hidden" name="orderId" value={order.id} /><button type="submit" className="admin-cancel">Batal</button></form>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <form className="admin-search" method="get">
           <label htmlFor="order-search">Cari order</label>
@@ -95,7 +127,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
           ) : (
             <div className="admin-empty">
               <strong>{query ? "Order tidak ditemui" : "Belum ada order Paid"}</strong>
-              <p>{query ? "Cuba nama, telefon atau order ID yang lain." : "Order akan muncul di sini selepas callback ToyyibPay berjaya."}</p>
+              <p>{query ? "Cuba nama, telefon atau order ID yang lain." : "Order akan muncul di sini selepas transfer disahkan oleh admin."}</p>
             </div>
           )}
         </section>
