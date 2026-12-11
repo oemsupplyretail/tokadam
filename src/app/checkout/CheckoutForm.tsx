@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { packages } from "@/data/packages";
@@ -77,7 +78,7 @@ export function CheckoutForm({ selectedPackage }: { selectedPackage: SelectedPac
         </section>
         <aside className="checkout-card summary-card">
           <p className="checkout-kicker">RINGKASAN PESANAN</p>
-          <div className="summary-package"><img src={selectedPackage.image} alt="PADOX PRO" /><div><span>Pakej dipilih</span><strong>Package {selectedPackage.quantity}</strong><small>{selectedPackage.quantity} botol</small></div></div>
+          <div className="summary-package"><Image src={selectedPackage.image} alt="PADOX PRO" width={82} height={82} loading="eager" /><div><span>Pakej dipilih</span><strong>Package {selectedPackage.quantity}</strong><small>{selectedPackage.quantity} botol</small></div></div>
           <div className="voucher-box">
             <label>Kod voucher <small>(jika ada)</small></label>
             <div><input value={voucherCode} onChange={(event) => { setVoucherCode(event.target.value.toUpperCase()); setVoucher(null); }} aria-label="Kod voucher" /><button type="button" onClick={applyVoucher} disabled={!voucherCode || checking}>{checking ? "Semak..." : "Guna"}</button></div>

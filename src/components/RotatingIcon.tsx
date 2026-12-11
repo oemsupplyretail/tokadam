@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 type RotatingIconProps = {
@@ -40,5 +41,5 @@ export function RotatingIcon({ content }: RotatingIconProps) {
     motion.current.speed = Math.min(motion.current.speed + content.boostSpeed, content.maximumSpeed);
   };
 
-  return <button className="rotate-control" type="button" onClick={boostRotation} aria-label={content.ariaLabel}><img ref={iconRef} src={content.image} alt={content.imageAlt} /></button>;
+  return <button className="rotate-control" type="button" onClick={boostRotation} aria-label={content.ariaLabel}><Image ref={iconRef} src={content.image} alt={content.imageAlt} width={38} height={41} loading="eager" /></button>;
 }
