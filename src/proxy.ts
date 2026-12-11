@@ -5,6 +5,9 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const referral = request.nextUrl.searchParams.get("ref")?.trim().toUpperCase();
   if (referral && /^[A-Z0-9_-]{3,30}$/.test(referral)) response.cookies.set("padox-affiliate", referral, { path: "/", maxAge: 30 * 24 * 60 * 60, sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
+  const { pathname } = request.nextUrl;
+  if (!pathname.startsWith("/admin") && !pathname.startsWith("/affiliate")) return response;
+
   const url = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
 
